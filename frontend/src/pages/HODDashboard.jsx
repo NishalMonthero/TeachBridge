@@ -1,203 +1,183 @@
 
-import '../App.css';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import HODLayout from './HODLayout';
 
 function HODDashboard() {
-  const navigate = useNavigate();
-  const user = JSON.parse(localStorage.getItem('user') || 'null');
+    const navigate = useNavigate();
+    const user = JSON.parse(localStorage.getItem('user') || 'null');
 
-  const handleLogout = () => {
-    localStorage.removeItem('user');
-    navigate('/login');
-  };
+    const [teachers, setTeachers] = useState(0);
+    const [present, setPresent] = useState(0);
+    const [pendingLeaves, setPendingLeaves] = useState(0);
+    const [loading, setLoading] = useState(true);
 
-  const menuItems = [
-    { label: 'Dashboard', href: '#dashboard' },
-    { label: "Teachers' Attendance", href: '#attendance', route: '/hod-attendance' },
-    { label: "Teachers' Timetable", href: '#timetable' },
-    { label: 'Leave Approvals', href: '#leave' },
-    { label: 'Class Exchange', href: '#exchange' },
-    { label: 'Free Teacher Availability', href: '#availability' },
-    { label: 'Session Reports', href: '#reports' },
-    { label: 'My Profile', href: '#profile' }
-  ];
+    useEffect(() => {
+        fetchOverview();
+    }, []);
 
-  const managementItems = [
-    {
-      title: "Teachers' Attendance",
-      description: 'Monitor daily and session-wise teacher attendance.',
-      icon: '✓',
-      section: 'attendance',
-      route: '/hod-attendance'
-    },
-    {
-      title: "Teachers' Timetable",
-      description: "View and manage teachers' schedules and sessions.",
-      icon: '▦',
-      section: 'timetable'
-    },
-    {
-      title: 'Leave Approvals',
-      description: 'Review and approve or reject teacher leave requests.',
-      icon: '◷',
-      section: 'leave'
-    },
-    {
-      title: 'Class Exchange',
-      description: 'Review and manage class exchange requests.',
-      icon: '⇄',
-      section: 'exchange'
-    },
-    {
-      title: 'Free Teacher Availability',
-      description: 'Find teachers available for a particular period.',
-      icon: '♙',
-      section: 'availability'
-    },
-    {
-      title: 'Session Reports',
-      description: 'Review department teaching session reports.',
-      icon: '▤',
-      section: 'reports'
-    }
-  ];
+    const fetchOverview = async () => {
+        try {
+            const [teacherRes, attendanceRes, leaveRes] = await Promise.all([
+                fetch('http://localhost:5000/api/teachers'),
+                fetch('http://localhost:5000/api/hod/attendance'),
+                fetch('http://localhost:5000/api/hod/leaves')
+            ]);
 
-  return (
-    <div className="dashboard-layout">
+            const teacherData = await teacherRes.json();
+            const attendanceData = await attendanceRes.json();
+            const leaveData = await leaveRes.json();
 
-      <aside className="sidebar">
-        <div className="brand">
-          <div className="brand-icon">T</div>
-          <h2>TeachBridge</h2>
-        </div>
+            if (teacherRes.ok) {
+                setTeachers((teacherData.teachers || []).length);
+            }
 
-        <p className="menu-heading">HOD MENU</p>
+            if (attendanceRes.ok) {
+                const records = attendanceData.attendance || [];
+                setPresent(records.filter(item =>
+                    item.status === 'Present' || item.status === 'Checked Out'
+                ).length);
+            }
 
-        <nav className="sidebar-menu">
-          {menuItems.map((item) => (
-            <a
-              key={item.label}
-              className={`menu-item ${item.label === 'Dashboard' ? 'active' : ''}`}
-              href={item.href}
-              onClick={(e) => {
-                if (item.route) {
-                  e.preventDefault();
-                  navigate(item.route);
-                }
-              }}
-            >
-              {item.label}
-            </a>
-          ))}
-        </nav>
+            if (leaveRes.ok) {
+                setPendingLeaves((leaveData.leaves || []).filter(
+                    item => item.status === 'Pending'
+                ).length);
+            }
+        } catch (error) {
+            console.error('Dashboard error:', error);
+        } finally {
+            setLoading(false);
+        }
+    };
 
-        <div className="sidebar-bottom">
-          <button className="logout-button" onClick={handleLogout}>
-            Logout
-          </button>
-        </div>
-      </aside>
+    const cards = [
+        {
+            title: 'Total Teachers',
+            value: teachers,
+            note: 'Registered teachers',
+            icon: '♙',
+            color: 'blue'
+        },
+        {
+            title: 'Present Today',
+            value: present,
+            note: 'Teachers checked in',
+            icon: '✓',
+            color: 'green'
+        },
+        {
+            title: 'Pending Leaves',
+            value: pendingLeaves,
+            note: 'Awaiting approval',
+            icon: '◷',
+            color: 'orange'
+        }
+    ];
 
-      <main className="dashboard-main" id="dashboard">
+    const management = [
+        {
+            title: "Teachers' Attendance",
+            description: 'Monitor daily teacher check-in and check-out records.',
+            icon: '✓',
+            color: 'green',
+            path: '/hod-attendance'
+        },
+        {
+            title: "Teachers' Timetable",
+            description: 'Add, edit and manage teacher teaching schedules.',
+            icon: '▦',
+            color: 'blue',
+            path: '/hod-timetable'
+        },
+        {
+            title: 'Leave Approvals',
+            description: 'Review and respond to teacher leave applications.',
+            icon: '◷',
+            color: 'orange',
+            path: '/hod-leaves'
+        },
+        {
+            title: 'Free Teacher Availability',
+            description: 'Find teachers available during a selected period.',
+            icon: '♙',
+            color: 'purple',
+            path: '/hod-availability'
+        },
+        {
+            title: 'My Profile',
+            description: 'View your HOD account information.',
+            icon: '◎',
+            color: 'pink',
+            path: '/hod-profile'
+        }
+    ];
 
-        <header className="dashboard-header">
-          <div>
-            <p className="header-label">DEPARTMENT MANAGEMENT</p>
-            <h2>HOD Dashboard</h2>
-          </div>
+    return (
+        <HODLayout title="HOD Dashboard" active="/hod-dashboard">
 
-          <div className="user-info">
-            <div className="user-avatar">
-              {user?.fullName?.charAt(0).toUpperCase() || 'H'}
-            </div>
-            <div>
-              <h4>{user?.fullName || 'HOD'}</h4>
-              <p>Head of Department</p>
-            </div>
-          </div>
-        </header>
-
-        <section className="welcome-banner">
-          <div>
-            <p className="welcome-small">WELCOME BACK!</p>
-            <h1>Hello, {user?.fullName || 'HOD'} 👋</h1>
-            <p>Monitor teachers and manage department activities.</p>
-          </div>
-          <div className="welcome-decoration">✦</div>
-        </section>
-
-        <section className="dashboard-section">
-          <div className="section-heading">
-            <div>
-              <h2>Department Overview</h2>
-              <p>Keep track of your department activities.</p>
-            </div>
-          </div>
-
-          <div className="stats-grid">
-            <div className="stat-card">
-              <div className="stat-icon blue-icon">♙</div>
-              <p>Total Teachers</p>
-              <h2>0</h2>
-              <span>Teachers in department</span>
-            </div>
-
-            <div className="stat-card">
-              <div className="stat-icon green-icon">✓</div>
-              <p>Attendance</p>
-              <h2>0</h2>
-              <span>Attendance records</span>
-            </div>
-
-            <div className="stat-card">
-              <div className="stat-icon orange-icon">◷</div>
-              <p>Pending Leaves</p>
-              <h2>0</h2>
-              <span>Requests awaiting approval</span>
-            </div>
-          </div>
-        </section>
-
-        <section className="dashboard-section">
-          <div className="section-heading">
-            <div>
-              <h2>Department Management</h2>
-              <p>Manage and monitor your department activities.</p>
-            </div>
-          </div>
-
-          <div className="quick-grid">
-            {managementItems.map((item) => (
-              <div
-                key={item.section}
-                className="quick-card"
-                id={item.section}
-                onClick={() => {
-                  if (item.route) {
-                    navigate(item.route);
-                  }
-                }}
-                style={{
-                  cursor: item.route ? 'pointer' : 'default'
-                }}
-              >
-                <div className="stat-icon blue-icon">
-                  {item.icon}
+            <section className="hod-welcome">
+                <div>
+                    <span>WELCOME BACK!</span>
+                    <h1>Hello, {user?.fullName || 'HOD'} 👋</h1>
+                    <p>Manage your department and monitor teacher activities.</p>
                 </div>
-                <h3>{item.title}</h3>
-                <p>{item.description}</p>
-              </div>
-            ))}
-          </div>
-        </section>
+                <div className="hod-welcome-symbol">✦</div>
+            </section>
 
-        <footer className="dashboard-footer">
-          © 2026 TeachBridge. All rights reserved.
-        </footer>
+            <section className="dashboard-section">
+                <div className="hod-section-title">
+                    <div>
+                        <h2>Department Overview</h2>
+                        <p>Your department's current summary</p>
+                    </div>
+                    <button className="hod-refresh" onClick={fetchOverview}>
+                        ↻ Refresh
+                    </button>
+                </div>
 
-      </main>
-    </div>
-  );
+                <div className="stats-grid">
+                    {cards.map(card => (
+                        <div className={`stat-card hod-stat ${card.color}`} key={card.title}>
+                            <div className={`hod-big-icon ${card.color}`}>
+                                {card.icon}
+                            </div>
+                            <p>{card.title}</p>
+                            <h2>{loading ? '...' : card.value}</h2>
+                            <span>{card.note}</span>
+                        </div>
+                    ))}
+                </div>
+            </section>
+
+            <section className="dashboard-section">
+                <div className="hod-section-title">
+                    <div>
+                        <h2>Department Management</h2>
+                        <p>Choose a section to continue</p>
+                    </div>
+                </div>
+
+                <div className="hod-management-grid">
+                    {management.map(item => (
+                        <button
+                            className="hod-management-card"
+                            key={item.path}
+                            onClick={() => navigate(item.path)}
+                        >
+                            <div className={`hod-management-icon ${item.color}`}>
+                                {item.icon}
+                            </div>
+                            <h3>{item.title}</h3>
+                            <p>{item.description}</p>
+                            <span>Open section →</span>
+                        </button>
+                    ))}
+                </div>
+            </section>
+
+        </HODLayout>
+    );
 }
 
 export default HODDashboard;

@@ -13,7 +13,10 @@ function TeacherTimetable() {
 
     useEffect(() => {
         const fetchTimetable = async () => {
-            if (!user?.id) {
+            if (
+                !user?.id ||
+                String(user.role).toLowerCase() !== 'teacher'
+            ) {
                 setMessage('Please login again to view your timetable.');
                 setLoading(false);
                 return;
@@ -42,8 +45,13 @@ function TeacherTimetable() {
     }, []);
 
     const days = [
-        'Monday', 'Tuesday', 'Wednesday',
-        'Thursday', 'Friday', 'Saturday', 'Sunday'
+        'Monday',
+        'Tuesday',
+        'Wednesday',
+        'Thursday',
+        'Friday',
+        'Saturday',
+        'Sunday'
     ];
 
     const logout = () => {
@@ -53,16 +61,21 @@ function TeacherTimetable() {
 
     return (
         <div className="dashboard-layout">
+
             <aside className="sidebar">
                 <div className="brand">
-                    <div className="brand-icon">T</div>
-                    <h2>TeachBridge</h2>
+                    <span className="brand-icon">T</span>
+                    <span>TeachBridge</span>
                 </div>
 
                 <p className="menu-heading">TEACHER MENU</p>
 
-                <nav className="sidebar-menu">
-                    <button className="menu-item" onClick={() => navigate('/teacher-dashboard')}>
+                <div className="sidebar-menu">
+
+                    <button
+                        className="menu-item"
+                        onClick={() => navigate('/teacher-dashboard')}
+                    >
                         Dashboard
                     </button>
 
@@ -70,30 +83,56 @@ function TeacherTimetable() {
                         My Timetable
                     </button>
 
-                    <button className="menu-item" onClick={() => navigate('/teacher-dashboard#attendance')}>
-                        Attendance
+                    <button
+                        className="menu-item"
+                        onClick={() => navigate('/student-attendance')}
+                    >
+                        Student Attendance
                     </button>
 
-                    <button className="menu-item" onClick={() => navigate('/teacher-dashboard#leave')}>
+                    <button
+                        className="menu-item"
+                        onClick={() => navigate('/teacher-leave')}
+                    >
                         Apply for Leave
                     </button>
 
-                    <button className="menu-item" onClick={() => navigate('/teacher-dashboard#calendar')}>
+                    <button
+                        className="menu-item"
+                        onClick={() => navigate('/teacher-calendar')}
+                    >
                         Calendar & Holidays
                     </button>
 
-                    <button className="menu-item" onClick={() => navigate('/teacher-dashboard#exchange')}>
+                    <button
+                        className="menu-item"
+                        onClick={() => navigate('/teacher-class-exchange')}
+                    >
                         Class Exchange
                     </button>
 
-                    <button className="menu-item" onClick={() => navigate('/teacher-dashboard#salary')}>
+                    <button
+                        className="menu-item"
+                        onClick={() => navigate('/teacher-salary')}
+                    >
                         My Salary
                     </button>
 
-                    <button className="menu-item" onClick={() => navigate('/student-marks')}>
+                    <button
+                        className="menu-item"
+                        onClick={() => navigate('/student-marks')}
+                    >
                         Student Marks
                     </button>
-                </nav>
+
+                    <button
+                        className="menu-item"
+                        onClick={() => navigate('/teacher-profile')}
+                    >
+                        My Profile
+                    </button>
+
+                </div>
 
                 <div className="sidebar-bottom">
                     <button className="logout-button" onClick={logout}>
@@ -103,39 +142,47 @@ function TeacherTimetable() {
             </aside>
 
             <main className="dashboard-main">
+
                 <header className="dashboard-header">
                     <div>
-                        <p className="header-label">TEACHER PORTAL</p>
-                        <h2>My Timetable</h2>
+                        <h1>My Timetable</h1>
+                        <p>View your weekly teaching schedule</p>
                     </div>
 
                     <div className="user-info">
-                        <div className="user-avatar">
-                            {user?.fullName?.charAt(0).toUpperCase() || 'T'}
-                        </div>
                         <div>
-                            <h4>{user?.fullName || 'Teacher'}</h4>
+                            <strong>{user?.fullName || 'Teacher'}</strong>
                             <p>Teacher</p>
                         </div>
                     </div>
                 </header>
 
+                <div className="welcome-banner">
+                    <h2>Weekly Teaching Schedule</h2>
+                    <p>
+                        View your assigned classes, subjects and teaching
+                        hours for each day.
+                    </p>
+                </div>
+
                 <section className="dashboard-section">
-                    <div className="section-heading">
-                        <div>
-                            <h2>Weekly Teaching Schedule</h2>
-                            <p>View your classes and teaching hours.</p>
-                        </div>
-                    </div>
+
+                    <h2 className="section-title">Your Weekly Timetable</h2>
 
                     {loading ? (
-                        <p>Loading timetable...</p>
+                        <div className="stat-card">
+                            <p>Loading timetable...</p>
+                        </div>
                     ) : message ? (
-                        <p>{message}</p>
+                        <div className="stat-card">
+                            <p>{message}</p>
+                        </div>
                     ) : timetable.length === 0 ? (
                         <div className="stat-card">
                             <h3>No Timetable Available</h3>
-                            <p>Your HOD/Admin has not assigned any classes yet.</p>
+                            <p>
+                                Your HOD/Admin has not assigned any classes yet.
+                            </p>
                         </div>
                     ) : (
                         days.map(day => {
@@ -146,7 +193,10 @@ function TeacherTimetable() {
                             if (dayClasses.length === 0) return null;
 
                             return (
-                                <div key={day} className="dashboard-section">
+                                <div
+                                    key={day}
+                                    className="dashboard-section"
+                                >
                                     <h3>{day}</h3>
 
                                     <div className="table-responsive">
@@ -178,7 +228,9 @@ function TeacherTimetable() {
                             );
                         })
                     )}
+
                 </section>
+
             </main>
         </div>
     );

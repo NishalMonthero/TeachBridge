@@ -41,7 +41,8 @@ function StudentAttendance() {
         }
 
         const alreadyExists = students.some(
-            student => student.rollNo.toLowerCase() === rollNo.trim().toLowerCase()
+            student =>
+                student.rollNo.toLowerCase() === rollNo.trim().toLowerCase()
         );
 
         if (alreadyExists) {
@@ -69,7 +70,7 @@ function StudentAttendance() {
         setStudents(updatedStudents);
     };
 
-    const removeStudent = (index) => {
+    const removeStudent = index => {
         setStudents(students.filter((student, i) => i !== index));
     };
 
@@ -144,7 +145,11 @@ function StudentAttendance() {
     };
 
     if (!user) {
-        return <p>Loading...</p>;
+        return (
+            <div className="dashboard-layout">
+                <p style={{ padding: '30px' }}>Loading Student Attendance...</p>
+            </div>
+        );
     }
 
     const presentCount = students.filter(
@@ -156,21 +161,28 @@ function StudentAttendance() {
     ).length;
 
     return (
-        <div className="dashboard-layout">
+        <div className="dashboard-layout student-attendance-page">
 
             <aside className="sidebar">
-                <h2 className="brand">TeachBridge</h2>
+                <div className="brand">
+                    <span className="brand-icon">T</span>
+                    <span>TeachBridge</span>
+                </div>
 
                 <p className="menu-heading">TEACHER MENU</p>
 
                 <div className="sidebar-menu">
-                    <button className="menu-item"
-                        onClick={() => navigate('/teacher-dashboard')}>
+                    <button
+                        className="menu-item"
+                        onClick={() => navigate('/teacher-dashboard')}
+                    >
                         Dashboard
                     </button>
 
-                    <button className="menu-item"
-                        onClick={() => navigate('/teacher-timetable')}>
+                    <button
+                        className="menu-item"
+                        onClick={() => navigate('/teacher-timetable')}
+                    >
                         My Timetable
                     </button>
 
@@ -178,185 +190,357 @@ function StudentAttendance() {
                         Student Attendance
                     </button>
 
-                    <button className="menu-item"
-                        onClick={() => navigate('/teacher-leave')}>
+                    <button
+                        className="menu-item"
+                        onClick={() => navigate('/teacher-leave')}
+                    >
                         Apply for Leave
                     </button>
 
-                    <button className="menu-item"
-                        onClick={() => navigate('/teacher-calendar')}>
+                    <button
+                        className="menu-item"
+                        onClick={() => navigate('/teacher-calendar')}
+                    >
                         Calendar & Holidays
                     </button>
 
-                    <button className="menu-item"
-                        onClick={() => navigate('/teacher-class-exchange')}>
+                    <button
+                        className="menu-item"
+                        onClick={() => navigate('/teacher-class-exchange')}
+                    >
                         Class Exchange
                     </button>
 
-                    <button className="menu-item"
-                        onClick={() => navigate('/teacher-salary')}>
+                    <button
+                        className="menu-item"
+                        onClick={() => navigate('/teacher-salary')}
+                    >
                         My Salary
                     </button>
 
-                    <button className="menu-item"
-                        onClick={() => navigate('/student-marks')}>
+                    <button
+                        className="menu-item"
+                        onClick={() => navigate('/student-marks')}
+                    >
                         Student Marks
+                    </button>
+
+                    <button
+                        className="menu-item"
+                        onClick={() => navigate('/teacher-profile')}
+                    >
+                        My Profile
                     </button>
                 </div>
 
-                <button className="menu-item" onClick={logout}>
-                    Logout
-                </button>
+                <div className="sidebar-bottom">
+                    <button className="logout-button" onClick={logout}>
+                        Logout
+                    </button>
+                </div>
             </aside>
 
             <main className="dashboard-main">
 
-                <h1>Student Attendance</h1>
-                <p>Welcome, {user.fullName}</p>
+                <div className="dashboard-header">
+                    <div>
+                        <h1>Student Attendance</h1>
+                        <p>Manage and track your students' attendance</p>
+                    </div>
 
-                <div className="stat-card">
-                    <h2>Class Details</h2>
-
-                    <label>Class</label>
-                    <input
-                        type="text"
-                        placeholder="Example: 8th A"
-                        value={className}
-                        onChange={e => setClassName(e.target.value)}
-                    />
-
-                    <label>Subject</label>
-                    <input
-                        type="text"
-                        placeholder="Example: Mathematics"
-                        value={subject}
-                        onChange={e => setSubject(e.target.value)}
-                    />
-
-                    <label>Date</label>
-                    <input
-                        type="date"
-                        value={date}
-                        onChange={e => setDate(e.target.value)}
-                    />
-                </div>
-
-                <div className="stat-card">
-                    <h2>Add Students</h2>
-
-                    <input
-                        type="text"
-                        placeholder="Student Name"
-                        value={studentName}
-                        onChange={e => setStudentName(e.target.value)}
-                    />
-
-                    <input
-                        type="text"
-                        placeholder="Roll Number"
-                        value={rollNo}
-                        onChange={e => setRollNo(e.target.value)}
-                    />
-
-                    <button onClick={addStudent}>
-                        Add Student
-                    </button>
-                </div>
-
-                <div className="stat-card">
-                    <h2>Mark Attendance</h2>
-
-                    <p>Total Students: {students.length}</p>
-                    <p>Present: {presentCount}</p>
-                    <p>Absent: {absentCount}</p>
-
-                    {students.length === 0 ? (
-                        <p>No students added yet.</p>
-                    ) : (
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Roll No</th>
-                                    <th>Student Name</th>
-                                    <th>Status</th>
-                                    <th>Action</th>
-                                </tr>
-                            </thead>
-
-                            <tbody>
-                                {students.map((student, index) => (
-                                    <tr key={student.rollNo}>
-                                        <td>{student.rollNo}</td>
-                                        <td>{student.studentName}</td>
-
-                                        <td>
-                                            <select
-                                                value={student.status}
-                                                onChange={e =>
-                                                    updateStatus(index, e.target.value)
-                                                }
-                                            >
-                                                <option value="Present">Present</option>
-                                                <option value="Absent">Absent</option>
-                                            </select>
-                                        </td>
-
-                                        <td>
-                                            <button onClick={() => removeStudent(index)}>
-                                                Remove
-                                            </button>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    )}
-
-                    <button onClick={saveAttendance}>
-                        Save Attendance
-                    </button>
-                </div>
-
-                {message && <p>{message}</p>}
-
-                <div className="stat-card">
-                    <h2>Previous Attendance</h2>
-
-                    <button onClick={fetchAttendance}>
-                        View Attendance History
-                    </button>
-
-                    {savedAttendance.map(record => (
-                        <div key={record._id}>
-                            <h3>{record.className} - {record.subject}</h3>
-                            <p>Date: {record.date}</p>
-
-                            <table>
-                                <thead>
-                                    <tr>
-                                        <th>Roll No</th>
-                                        <th>Student Name</th>
-                                        <th>Status</th>
-                                    </tr>
-                                </thead>
-
-                                <tbody>
-                                    {record.students.map(student => (
-                                        <tr key={student.rollNo}>
-                                            <td>{student.rollNo}</td>
-                                            <td>{student.studentName}</td>
-                                            <td>{student.status}</td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
+                    <div className="user-info">
+                        <div>
+                            <strong>{user.fullName}</strong>
+                            <p>Teacher</p>
                         </div>
-                    ))}
+                    </div>
                 </div>
 
-                <button onClick={() => navigate('/teacher-dashboard')}>
-                    Back to Dashboard
-                </button>
+                <div className="welcome-banner">
+                    <h2>Student Attendance Management</h2>
+                    <p>
+                        Welcome, {user.fullName}. Add students, mark their
+                        attendance and view previous attendance records.
+                    </p>
+                </div>
+
+                <div className="dashboard-section">
+                    <h2 className="section-title">Attendance Overview</h2>
+
+                    <div className="stats-grid">
+                        <div className="stat-card">
+                            <h3>Total Students</h3>
+                            <h2>{students.length}</h2>
+                            <p>Students added for this class</p>
+                        </div>
+
+                        <div className="stat-card">
+                            <h3>Present</h3>
+                            <h2>{presentCount}</h2>
+                            <p>Students marked present</p>
+                        </div>
+
+                        <div className="stat-card">
+                            <h3>Absent</h3>
+                            <h2>{absentCount}</h2>
+                            <p>Students marked absent</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="dashboard-section">
+                    <h2 className="section-title">Class Details</h2>
+
+                    <div className="student-attendance-card">
+                        <div className="student-attendance-form-grid">
+                            <div>
+                                <label>Class</label>
+                                <input
+                                    type="text"
+                                    placeholder="Example: 8th A"
+                                    value={className}
+                                    onChange={e => setClassName(e.target.value)}
+                                />
+                            </div>
+
+                            <div>
+                                <label>Subject</label>
+                                <input
+                                    type="text"
+                                    placeholder="Example: Mathematics"
+                                    value={subject}
+                                    onChange={e => setSubject(e.target.value)}
+                                />
+                            </div>
+
+                            <div>
+                                <label>Date</label>
+                                <input
+                                    type="date"
+                                    value={date}
+                                    onChange={e => setDate(e.target.value)}
+                                />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="dashboard-section">
+                    <h2 className="section-title">Add Students</h2>
+
+                    <div className="student-attendance-card">
+                        <div className="student-attendance-form-grid">
+                            <div>
+                                <label>Student Name</label>
+                                <input
+                                    type="text"
+                                    placeholder="Enter student name"
+                                    value={studentName}
+                                    onChange={e => setStudentName(e.target.value)}
+                                />
+                            </div>
+
+                            <div>
+                                <label>Roll Number</label>
+                                <input
+                                    type="text"
+                                    placeholder="Enter roll number"
+                                    value={rollNo}
+                                    onChange={e => setRollNo(e.target.value)}
+                                />
+                            </div>
+
+                            <div className="student-attendance-add-button">
+                                <button
+                                    className="primary-btn"
+                                    onClick={addStudent}
+                                >
+                                    + Add Student
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="dashboard-section">
+                    <h2 className="section-title">Mark Attendance</h2>
+
+                    <div className="student-attendance-card">
+                        <div className="student-attendance-table-header">
+                            <div>
+                                <h3>Student List</h3>
+                                <p>Update the attendance status of each student.</p>
+                            </div>
+                        </div>
+
+                        {students.length === 0 ? (
+                            <div className="student-attendance-empty">
+                                <h3>No Students Added Yet</h3>
+                                <p>
+                                    Add students using the form above to start
+                                    marking attendance.
+                                </p>
+                            </div>
+                        ) : (
+                            <div className="student-attendance-table-wrapper">
+                                <table className="student-attendance-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Roll Number</th>
+                                            <th>Student Name</th>
+                                            <th>Attendance Status</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+
+                                    <tbody>
+                                        {students.map((student, index) => (
+                                            <tr key={student.rollNo}>
+                                                <td>{student.rollNo}</td>
+                                                <td>{student.studentName}</td>
+
+                                                <td>
+                                                    <select
+                                                        className="student-attendance-status-select"
+                                                        value={student.status}
+                                                        onChange={e =>
+                                                            updateStatus(
+                                                                index,
+                                                                e.target.value
+                                                            )
+                                                        }
+                                                    >
+                                                        <option value="Present">
+                                                            Present
+                                                        </option>
+                                                        <option value="Absent">
+                                                            Absent
+                                                        </option>
+                                                    </select>
+                                                </td>
+
+                                                <td>
+                                                    <button
+                                                        className="student-attendance-remove"
+                                                        onClick={() =>
+                                                            removeStudent(index)
+                                                        }
+                                                    >
+                                                        Remove
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+
+                        <div className="student-attendance-save-area">
+                            <button
+                                className="primary-btn"
+                                onClick={saveAttendance}
+                                disabled={students.length === 0}
+                            >
+                                Save Attendance
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                {message && (
+                    <div className="student-attendance-message">
+                        {message}
+                    </div>
+                )}
+
+                <div className="dashboard-section">
+                    <h2 className="section-title">Previous Attendance</h2>
+
+                    <div className="student-attendance-card">
+                        <div className="student-attendance-history-header">
+                            <div>
+                                <h3>Attendance History</h3>
+                                <p>
+                                    View previously saved records for the
+                                    selected class and subject.
+                                </p>
+                            </div>
+
+                            <button
+                                className="primary-btn"
+                                onClick={fetchAttendance}
+                            >
+                                View History
+                            </button>
+                        </div>
+
+                        {savedAttendance.length === 0 ? (
+                            <div className="student-attendance-empty">
+                                <p>
+                                    No previous attendance records to display.
+                                    Enter a class and subject, then click View
+                                    History.
+                                </p>
+                            </div>
+                        ) : (
+                            savedAttendance.map(record => (
+                                <div
+                                    className="student-attendance-history-record"
+                                    key={record._id}
+                                >
+                                    <div className="student-attendance-history-title">
+                                        <h3>
+                                            {record.className} - {record.subject}
+                                        </h3>
+                                        <span>{record.date}</span>
+                                    </div>
+
+                                    <div className="student-attendance-table-wrapper">
+                                        <table className="student-attendance-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Roll Number</th>
+                                                    <th>Student Name</th>
+                                                    <th>Status</th>
+                                                </tr>
+                                            </thead>
+
+                                            <tbody>
+                                                {record.students.map(student => (
+                                                    <tr key={student.rollNo}>
+                                                        <td>{student.rollNo}</td>
+                                                        <td>{student.studentName}</td>
+                                                        <td>
+                                                            <span
+                                                                className={
+                                                                    student.status === 'Present'
+                                                                        ? 'student-attendance-present'
+                                                                        : 'student-attendance-absent'
+                                                                }
+                                                            >
+                                                                {student.status}
+                                                            </span>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            ))
+                        )}
+                    </div>
+                </div>
+
+                <div className="student-attendance-back">
+                    <button
+                        className="primary-btn"
+                        onClick={() => navigate('/teacher-dashboard')}
+                    >
+                        Back to Dashboard
+                    </button>
+                </div>
 
             </main>
         </div>

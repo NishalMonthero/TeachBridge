@@ -14,6 +14,11 @@ import HODDashboard from './pages/HODDashboard.jsx';
 import AdminDashboard from './pages/AdminDashboard.jsx';
 
 import HODAttendance from './pages/HODAttendance.jsx';
+import HODTimetable from './pages/HODTimetable.jsx';
+import HODLeaves from './pages/HODLeaves.jsx';
+import HODAvailability from './pages/HODAvailability.jsx';
+import HODProfile from './pages/HODProfile.jsx';
+
 import StudentMarks from './pages/StudentMarks.jsx';
 
 import TeacherTimetable from './pages/TeacherTimetable.jsx';
@@ -47,13 +52,13 @@ function App() {
                 {/* HOD Routes */}
                 <Route path="/hod-dashboard" element={<HODDashboard />} />
                 <Route path="/hod-attendance" element={<HODAttendance />} />
+                <Route path="/hod-timetable" element={<HODTimetable />} />
+                <Route path="/hod-leaves" element={<HODLeaves />} />
+                <Route path="/hod-availability" element={<HODAvailability />} />
+                <Route path="/hod-profile" element={<HODProfile />} />
 
-                {/* Admin Route */}
+                {/* Admin Routes */}
                 <Route path="/admin-dashboard" element={<AdminDashboard />} />
-                <Route
-    path="/teacher-profile"
-    element={<TeacherProfile />}
-/>
 
                 <Route path="*" element={<Navigate to="/login" replace />} />
             </Routes>

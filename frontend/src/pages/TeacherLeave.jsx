@@ -1,11 +1,11 @@
 
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import '../App.css';
 
 function TeacherLeave() {
     const navigate = useNavigate();
-
-    const user = JSON.parse(localStorage.getItem('user'));
+    const user = JSON.parse(localStorage.getItem('user') || 'null');
 
     const [leaveType, setLeaveType] = useState('Casual');
     const [fromDate, setFromDate] = useState('');
@@ -80,7 +80,6 @@ function TeacherLeave() {
             } else {
                 setMessage(data.message || 'Unable to submit leave.');
             }
-
         } catch (error) {
             setMessage('Unable to connect to server.');
         }
@@ -94,227 +93,303 @@ function TeacherLeave() {
     };
 
     return (
-        <div style={{
-            minHeight: '100vh',
-            background: '#f4f6fb',
-            fontFamily: 'Arial, sans-serif'
-        }}>
+        <div className="dashboard-layout">
 
-            <header style={{
-                background: '#172554',
-                color: 'white',
-                padding: '18px 30px',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center'
-            }}>
-                <h2>TeachBridge</h2>
+            {/* TEACHER SIDEBAR */}
+            <aside className="sidebar">
 
-                <button onClick={handleLogout} style={{
-                    padding: '10px 18px',
-                    background: '#ef4444',
-                    color: 'white',
-                    border: 'none',
-                    borderRadius: '6px',
-                    cursor: 'pointer'
-                }}>
-                    Logout
-                </button>
-            </header>
+                <div className="brand">
+                    <div className="brand-icon">T</div>
+                    <h2>TeachBridge</h2>
+                </div>
 
-            <main style={{
-                maxWidth: '1000px',
-                margin: '30px auto',
-                padding: '20px'
-            }}>
+                <p className="menu-heading">TEACHER MENU</p>
 
-                <button
-                    onClick={() => navigate('/teacher-dashboard')}
-                    style={{
-                        padding: '10px 16px',
-                        border: 'none',
-                        background: '#dbeafe',
-                        color: '#1d4ed8',
-                        borderRadius: '6px',
-                        cursor: 'pointer',
-                        marginBottom: '20px'
-                    }}
-                >
-                    ← Back to Dashboard
-                </button>
+                <nav className="sidebar-menu">
 
-                <h1 style={{ color: '#172554' }}>
-                    Apply for Leave
-                </h1>
+                    <button
+                        className="menu-item"
+                        onClick={() => navigate('/teacher-dashboard')}
+                    >
+                        Dashboard
+                    </button>
 
-                <p style={{ color: '#64748b' }}>
-                    Submit your leave application and track its status.
-                </p>
+                    <button
+                        className="menu-item"
+                        onClick={() => navigate('/teacher-timetable')}
+                    >
+                        My Timetable
+                    </button>
 
-                <section style={{
-                    background: 'white',
-                    padding: '25px',
-                    borderRadius: '12px',
-                    marginTop: '25px',
-                    boxShadow: '0 2px 10px rgba(0,0,0,0.05)'
-                }}>
+                    <button
+                        className="menu-item"
+                        onClick={() => navigate('/student-attendance')}
+                    >
+                        Student Attendance
+                    </button>
 
-                    <h2>Leave Application Form</h2>
+                    <button className="menu-item active">
+                        Apply for Leave
+                    </button>
 
-                    <form onSubmit={handleSubmit}>
+                    <button
+                        className="menu-item"
+                        onClick={() => navigate('/teacher-calendar')}
+                    >
+                        Calendar & Holidays
+                    </button>
 
-                        <label>Leave Type</label>
+                    <button
+                        className="menu-item"
+                        onClick={() => navigate('/teacher-class-exchange')}
+                    >
+                        Class Exchange
+                    </button>
 
-                        <select
-                            value={leaveType}
-                            onChange={(e) => setLeaveType(e.target.value)}
-                            required
-                            style={inputStyle}
-                        >
-                            <option value="Casual">Casual Leave</option>
-                            <option value="Sick">Sick Leave</option>
-                            <option value="Personal">Personal Leave</option>
-                        </select>
+                    <button
+                        className="menu-item"
+                        onClick={() => navigate('/teacher-salary')}
+                    >
+                        My Salary
+                    </button>
 
-                        <label>From Date</label>
+                    <button
+                        className="menu-item"
+                        onClick={() => navigate('/student-marks')}
+                    >
+                        Student Marks
+                    </button>
 
-                        <input
-                            type="date"
-                            value={fromDate}
-                            onChange={(e) => setFromDate(e.target.value)}
-                            required
-                            style={inputStyle}
-                        />
+                    <button
+                        className="menu-item"
+                        onClick={() => navigate('/teacher-profile')}
+                    >
+                        My Profile
+                    </button>
 
-                        <label>To Date</label>
+                </nav>
 
-                        <input
-                            type="date"
-                            value={toDate}
-                            min={fromDate || undefined}
-                            onChange={(e) => setToDate(e.target.value)}
-                            required
-                            style={inputStyle}
-                        />
+                <div className="sidebar-bottom">
+                    <button
+                        className="logout-button"
+                        onClick={handleLogout}
+                    >
+                        Logout
+                    </button>
+                </div>
 
-                        <label>Reason for Leave</label>
+            </aside>
 
-                        <textarea
-                            value={reason}
-                            onChange={(e) => setReason(e.target.value)}
-                            placeholder="Enter your reason for leave..."
-                            required
-                            rows="4"
-                            style={{
-                                ...inputStyle,
-                                resize: 'vertical'
-                            }}
-                        />
+            {/* MAIN CONTENT */}
+            <main className="dashboard-main">
 
-                        {message && (
-                            <p style={{
-                                color: message.includes('successfully')
-                                    ? 'green'
-                                    : 'red',
-                                marginTop: '12px'
+                <header className="dashboard-header">
+                    <div>
+                        <p className="header-label">TEACHER PORTAL</p>
+                        <h2>Apply for Leave</h2>
+                    </div>
+
+                    <div className="user-info">
+                        <div className="user-avatar">
+                            {user?.fullName?.charAt(0).toUpperCase() || 'T'}
+                        </div>
+
+                        <div>
+                            <h4>{user?.fullName || 'Teacher'}</h4>
+                            <p>Teacher</p>
+                        </div>
+                    </div>
+                </header>
+
+                <div className="welcome-banner">
+                    <h2>Leave Management</h2>
+                    <p>
+                        Submit your leave application and track the approval
+                        status of your requests.
+                    </p>
+                </div>
+
+                {/* LEAVE APPLICATION FORM */}
+                <section className="dashboard-section">
+
+                    <div className="section-heading">
+                        <div>
+                            <h2>Leave Application Form</h2>
+                            <p>Enter the details of your leave request.</p>
+                        </div>
+                    </div>
+
+                    <div className="stat-card" style={{ padding: '25px' }}>
+
+                        <form onSubmit={handleSubmit}>
+
+                            <label>Leave Type</label>
+
+                            <select
+                                value={leaveType}
+                                onChange={(e) => setLeaveType(e.target.value)}
+                                required
+                                style={inputStyle}
+                            >
+                                <option value="Casual">Casual Leave</option>
+                                <option value="Sick">Sick Leave</option>
+                                <option value="Personal">Personal Leave</option>
+                            </select>
+
+                            <div style={{
+                                display: 'grid',
+                                gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                                gap: '20px'
                             }}>
-                                {message}
-                            </p>
-                        )}
 
-                        <button
-                            type="submit"
-                            disabled={loading}
-                            style={{
-                                padding: '12px 22px',
-                                background: '#2563eb',
-                                color: 'white',
-                                border: 'none',
-                                borderRadius: '7px',
-                                cursor: 'pointer',
-                                marginTop: '10px'
-                            }}
-                        >
-                            {loading ? 'Submitting...' : 'Submit Application'}
-                        </button>
+                                <div>
+                                    <label>From Date</label>
 
-                    </form>
+                                    <input
+                                        type="date"
+                                        value={fromDate}
+                                        onChange={(e) => setFromDate(e.target.value)}
+                                        required
+                                        style={inputStyle}
+                                    />
+                                </div>
+
+                                <div>
+                                    <label>To Date</label>
+
+                                    <input
+                                        type="date"
+                                        value={toDate}
+                                        min={fromDate || undefined}
+                                        onChange={(e) => setToDate(e.target.value)}
+                                        required
+                                        style={inputStyle}
+                                    />
+                                </div>
+
+                            </div>
+
+                            <label>Reason for Leave</label>
+
+                            <textarea
+                                value={reason}
+                                onChange={(e) => setReason(e.target.value)}
+                                placeholder="Enter your reason for leave..."
+                                required
+                                rows="4"
+                                style={{
+                                    ...inputStyle,
+                                    resize: 'vertical'
+                                }}
+                            />
+
+                            {message && (
+                                <p style={{
+                                    color: message.includes('successfully')
+                                        ? 'green'
+                                        : 'red',
+                                    marginTop: '12px'
+                                }}>
+                                    {message}
+                                </p>
+                            )}
+
+                            <button
+                                type="submit"
+                                disabled={loading}
+                                style={{
+                                    padding: '12px 22px',
+                                    background: '#2563eb',
+                                    color: 'white',
+                                    border: 'none',
+                                    borderRadius: '7px',
+                                    cursor: loading ? 'not-allowed' : 'pointer',
+                                    marginTop: '10px',
+                                    opacity: loading ? 0.7 : 1
+                                }}
+                            >
+                                {loading ? 'Submitting...' : 'Submit Application'}
+                            </button>
+
+                        </form>
+
+                    </div>
+
                 </section>
 
-                <section style={{
-                    background: 'white',
-                    padding: '25px',
-                    borderRadius: '12px',
-                    marginTop: '25px',
-                    boxShadow: '0 2px 10px rgba(0,0,0,0.05)'
-                }}>
+                {/* LEAVE HISTORY */}
+                <section className="dashboard-section">
 
-                    <h2>My Leave Applications</h2>
-
-                    {leaves.length === 0 ? (
-                        <p style={{ color: '#64748b' }}>
-                            No leave applications found.
-                        </p>
-                    ) : (
-
-                        <div style={{ overflowX: 'auto' }}>
-                            <table style={{
-                                width: '100%',
-                                borderCollapse: 'collapse',
-                                marginTop: '15px'
-                            }}>
-                                <thead>
-                                    <tr style={{ background: '#eff6ff' }}>
-                                        <th style={cellStyle}>Leave Type</th>
-                                        <th style={cellStyle}>From</th>
-                                        <th style={cellStyle}>To</th>
-                                        <th style={cellStyle}>Reason</th>
-                                        <th style={cellStyle}>Status</th>
-                                    </tr>
-                                </thead>
-
-                                <tbody>
-                                    {leaves.map((leave) => (
-                                        <tr key={leave._id}>
-                                            <td style={cellStyle}>
-                                                {leave.leaveType}
-                                            </td>
-
-                                            <td style={cellStyle}>
-                                                {leave.fromDate}
-                                            </td>
-
-                                            <td style={cellStyle}>
-                                                {leave.toDate}
-                                            </td>
-
-                                            <td style={cellStyle}>
-                                                {leave.reason}
-                                            </td>
-
-                                            <td style={cellStyle}>
-                                                <span style={{
-                                                    color:
-                                                        leave.status === 'Approved'
-                                                            ? 'green'
-                                                            : leave.status === 'Rejected'
-                                                                ? 'red'
-                                                                : '#d97706',
-                                                    fontWeight: 'bold'
-                                                }}>
-                                                    {leave.status}
-                                                </span>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
+                    <div className="section-heading">
+                        <div>
+                            <h2>My Leave Applications</h2>
+                            <p>View your submitted leave requests and their status.</p>
                         </div>
-                    )}
+                    </div>
+
+                    <div className="stat-card" style={{ padding: '20px' }}>
+
+                        {leaves.length === 0 ? (
+                            <p style={{ color: '#64748b' }}>
+                                No leave applications found.
+                            </p>
+                        ) : (
+
+                            <div className="table-responsive">
+
+                                <table className="attendance-table">
+
+                                    <thead>
+                                        <tr>
+                                            <th>Leave Type</th>
+                                            <th>From</th>
+                                            <th>To</th>
+                                            <th>Reason</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+
+                                    <tbody>
+                                        {leaves.map((leave) => (
+                                            <tr key={leave._id}>
+
+                                                <td>{leave.leaveType}</td>
+
+                                                <td>{leave.fromDate}</td>
+
+                                                <td>{leave.toDate}</td>
+
+                                                <td>{leave.reason}</td>
+
+                                                <td>
+                                                    <span style={{
+                                                        color:
+                                                            leave.status === 'Approved'
+                                                                ? 'green'
+                                                                : leave.status === 'Rejected'
+                                                                    ? 'red'
+                                                                    : '#d97706',
+                                                        fontWeight: 'bold'
+                                                    }}>
+                                                        {leave.status}
+                                                    </span>
+                                                </td>
+
+                                            </tr>
+                                        ))}
+                                    </tbody>
+
+                                </table>
+
+                            </div>
+                        )}
+
+                    </div>
 
                 </section>
 
             </main>
+
         </div>
     );
 }
@@ -327,13 +402,8 @@ const inputStyle = {
     border: '1px solid #cbd5e1',
     borderRadius: '6px',
     boxSizing: 'border-box',
-    fontSize: '14px'
-};
-
-const cellStyle = {
-    padding: '12px',
-    borderBottom: '1px solid #e2e8f0',
-    textAlign: 'left'
+    fontSize: '14px',
+    background: 'white'
 };
 
 export default TeacherLeave;

@@ -284,6 +284,284 @@ app.get('/api/hod/attendance', async (req, res) => {
     }
 });
 
+// HOD: GET ALL TEACHERS' TIMETABLES
+app.get('/api/hod/timetable', async (req, res) => {
+    try {
+        const timetable = await Timetable.find()
+            .populate('teacherId', 'fullName email');
+
+        const days = [
+            'Monday',
+            'Tuesday',
+            'Wednesday',
+            'Thursday',
+            'Friday',
+            'Saturday',
+            'Sunday'
+        ];
+
+        timetable.sort((a, b) => {
+            const dayDifference =
+                days.indexOf(a.day) - days.indexOf(b.day);
+
+            if (dayDifference !== 0) {
+                return dayDifference;
+            }
+
+            return a.startTime.localeCompare(b.startTime);
+        });
+
+        res.status(200).json({ timetable });
+
+    } catch (error) {
+        res.status(500).json({
+            message: 'Unable to fetch teachers timetable',
+            error: error.message
+        });
+    }
+});
+
+// HOD: ADD TEACHER TIMETABLE
+app.post('/api/hod/timetable', async (req, res) => {
+    try {
+        const {
+            teacherId,
+            day,
+            startTime,
+            endTime,
+            subject,
+            className,
+            room
+        } = req.body;
+
+        if (
+            !teacherId ||
+            !day ||
+            !startTime ||
+            !endTime ||
+            !subject ||
+            !className
+        ) {
+            return res.status(400).json({
+                message: 'Please fill all required timetable fields'
+            });
+        }
+
+        if (!mongoose.Types.ObjectId.isValid(teacherId)) {
+            return res.status(400).json({
+                message: 'Invalid teacher ID'
+            });
+        }
+
+        const validDays = [
+            'Monday',
+            'Tuesday',
+            'Wednesday',
+            'Thursday',
+            'Friday',
+            'Saturday',
+            'Sunday'
+        ];
+
+        if (!validDays.includes(day)) {
+            return res.status(400).json({
+                message: 'Invalid day selected'
+            });
+        }
+
+        if (
+            !/^([01]\d|2[0-3]):[0-5]\d$/.test(startTime) ||
+            !/^([01]\d|2[0-3]):[0-5]\d$/.test(endTime) ||
+            startTime >= endTime
+        ) {
+            return res.status(400).json({
+                message: 'Please enter valid class timings'
+            });
+        }
+
+        const teacher = await User.findOne({
+            _id: teacherId,
+            role: 'teacher'
+        });
+
+        if (!teacher) {
+            return res.status(404).json({
+                message: 'Teacher not found'
+            });
+        }
+
+        const newTimetable = new Timetable({
+            teacherId,
+            day,
+            startTime,
+            endTime,
+            subject,
+            className,
+            room: room || ''
+        });
+
+        await newTimetable.save();
+
+        const savedTimetable = await Timetable.findById(newTimetable._id)
+            .populate('teacherId', 'fullName email');
+
+        res.status(201).json({
+            message: 'Timetable added successfully!',
+            timetable: savedTimetable
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: 'Unable to add timetable',
+            error: error.message
+        });
+    }
+});
+
+// HOD: UPDATE TEACHER TIMETABLE
+app.put('/api/hod/timetable/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const {
+            teacherId,
+            day,
+            startTime,
+            endTime,
+            subject,
+            className,
+            room
+        } = req.body;
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                message: 'Invalid timetable ID'
+            });
+        }
+
+        if (
+            !teacherId ||
+            !day ||
+            !startTime ||
+            !endTime ||
+            !subject ||
+            !className
+        ) {
+            return res.status(400).json({
+                message: 'Please fill all required timetable fields'
+            });
+        }
+
+        if (!mongoose.Types.ObjectId.isValid(teacherId)) {
+            return res.status(400).json({
+                message: 'Invalid teacher ID'
+            });
+        }
+
+        const validDays = [
+            'Monday',
+            'Tuesday',
+            'Wednesday',
+            'Thursday',
+            'Friday',
+            'Saturday',
+            'Sunday'
+        ];
+
+        if (!validDays.includes(day)) {
+            return res.status(400).json({
+                message: 'Invalid day selected'
+            });
+        }
+
+        if (
+            !/^([01]\d|2[0-3]):[0-5]\d$/.test(startTime) ||
+            !/^([01]\d|2[0-3]):[0-5]\d$/.test(endTime) ||
+            startTime >= endTime
+        ) {
+            return res.status(400).json({
+                message: 'Please enter valid class timings'
+            });
+        }
+
+        const teacher = await User.findOne({
+            _id: teacherId,
+            role: 'teacher'
+        });
+
+        if (!teacher) {
+            return res.status(404).json({
+                message: 'Teacher not found'
+            });
+        }
+
+        const updatedTimetable = await Timetable.findByIdAndUpdate(
+            id,
+            {
+                teacherId,
+                day,
+                startTime,
+                endTime,
+                subject,
+                className,
+                room: room || ''
+            },
+            {
+                new: true,
+                runValidators: true
+            }
+        ).populate('teacherId', 'fullName email');
+
+        if (!updatedTimetable) {
+            return res.status(404).json({
+                message: 'Timetable not found'
+            });
+        }
+
+        res.status(200).json({
+            message: 'Timetable updated successfully!',
+            timetable: updatedTimetable
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: 'Unable to update timetable',
+            error: error.message
+        });
+    }
+});
+
+// HOD: DELETE TEACHER TIMETABLE
+app.delete('/api/hod/timetable/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                message: 'Invalid timetable ID'
+            });
+        }
+
+        const deletedTimetable = await Timetable.findByIdAndDelete(id);
+
+        if (!deletedTimetable) {
+            return res.status(404).json({
+                message: 'Timetable not found'
+            });
+        }
+
+        res.status(200).json({
+            message: 'Timetable deleted successfully!'
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: 'Unable to delete timetable',
+            error: error.message
+        });
+    }
+});
+
 // Add Student Marks
 app.post('/api/marks', async (req, res) => {
     try {
@@ -491,6 +769,76 @@ app.get('/api/leaves/:teacherId', async (req, res) => {
     } catch (error) {
         res.status(500).json({
             message: 'Unable to fetch leave applications',
+            error: error.message
+        });
+    }
+});
+
+// HOD: GET ALL TEACHER LEAVE APPLICATIONS
+app.get('/api/hod/leaves', async (req, res) => {
+    try {
+        const leaves = await Leave.find()
+            .populate('teacherId', 'fullName email')
+            .sort({ appliedAt: -1 });
+
+        res.status(200).json({
+            leaves
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: 'Unable to fetch teacher leave applications',
+            error: error.message
+        });
+    }
+});
+
+// HOD: APPROVE OR REJECT TEACHER LEAVE
+app.put('/api/hod/leaves/:id/status', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { status } = req.body;
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                message: 'Invalid leave application ID'
+            });
+        }
+
+        if (!['Approved', 'Rejected'].includes(status)) {
+            return res.status(400).json({
+                message: 'Invalid leave status'
+            });
+        }
+
+        const leave = await Leave.findById(id);
+
+        if (!leave) {
+            return res.status(404).json({
+                message: 'Leave application not found'
+            });
+        }
+
+        if (leave.status !== 'Pending') {
+            return res.status(400).json({
+                message: 'This leave application has already been processed'
+            });
+        }
+
+        leave.status = status;
+
+        await leave.save();
+
+        await leave.populate('teacherId', 'fullName email');
+
+        res.status(200).json({
+            message: `Leave ${status.toLowerCase()} successfully`,
+            leave
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: 'Unable to update leave status',
             error: error.message
         });
     }
