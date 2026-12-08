@@ -1,0 +1,1013 @@
+
+const express = require('express');
+const mongoose = require('mongoose');
+const cors = require('cors');
+const bcrypt = require('bcryptjs');
+require('dotenv').config();
+
+const User = require('./models/User');
+const Attendance = require('./models/Attendance');
+const Salary = require('./models/Salary');
+const Marks = require('./models/Marks');
+const Timetable = require('./models/Timetable');
+const Leave = require('./models/Leave');
+const ClassExchange = require('./models/ClassExchange');
+const StudentAttendance = require('./models/StudentAttendance');
+
+const app = express();
+
+app.use(cors());
+app.use(express.json({ limit: '3mb' }));
+
+// MongoDB connection
+mongoose.connect('mongodb://127.0.0.1:27017/TeachBridge')
+    .then(() => console.log('MongoDB Connected Successfully!'))
+    .catch(error => console.log('MongoDB Error:', error));
+
+// Indian date
+function getTodayDate() {
+    return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Kolkata',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+    }).format(new Date());
+}
+
+// Home route
+app.get('/', (req, res) => {
+    res.send('TeachBridge Backend is Running!');
+});
+
+// Registration
+app.post('/api/register', async (req, res) => {
+    try {
+        const { fullName, email, password, role } = req.body;
+
+        if (!fullName || !email || !password || !role) {
+            return res.status(400).json({
+                message: 'Please fill all fields'
+            });
+        }
+
+        const existingUser = await User.findOne({ email });
+
+        if (existingUser) {
+            return res.status(400).json({
+                message: 'Email already registered'
+            });
+        }
+
+        const hashedPassword = await bcrypt.hash(password, 10);
+
+        const newUser = new User({
+            fullName,
+            email,
+            password: hashedPassword,
+            role
+        });
+
+        await newUser.save();
+
+        res.status(201).json({
+            message: 'Registration successful!'
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: 'Registration failed',
+            error: error.message
+        });
+    }
+});
+
+// Login
+app.post('/api/login', async (req, res) => {
+    try {
+        const { email, password } = req.body;
+
+        const user = await User.findOne({ email });
+
+        if (!user) {
+            return res.status(400).json({
+                message: 'User not found'
+            });
+        }
+
+        const isMatch = await bcrypt.compare(password, user.password);
+
+        if (!isMatch) {
+            return res.status(400).json({
+                message: 'Incorrect password'
+            });
+        }
+
+        res.status(200).json({
+            message: 'Login successful!',
+            user: {
+                id: user._id,
+                fullName: user.fullName,
+                email: user.email,
+                role: user.role
+            }
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: 'Login failed',
+            error: error.message
+        });
+    }
+});
+
+// Get All Teachers
+app.get('/api/teachers', async (req, res) => {
+    try {
+        const teachers = await User.find({
+            role: 'teacher'
+        }).select('fullName email');
+
+        res.status(200).json({ teachers });
+
+    } catch (error) {
+        res.status(500).json({
+            message: 'Unable to fetch teachers',
+            error: error.message
+        });
+    }
+});
+
+// College Check-In
+app.post('/api/attendance/checkin', async (req, res) => {
+    try {
+        const { userId } = req.body;
+        const today = getTodayDate();
+
+        if (!userId) {
+            return res.status(400).json({
+                message: 'User ID is required'
+            });
+        }
+
+        const existingAttendance = await Attendance.findOne({
+            userId,
+            date: today
+        });
+
+        if (existingAttendance) {
+            return res.status(400).json({
+                message: 'Attendance already marked for today'
+            });
+        }
+
+        const attendance = new Attendance({
+            userId,
+            date: today,
+            checkIn: new Date()
+        });
+
+        await attendance.save();
+
+        res.status(201).json({
+            message: 'College check-in successful!',
+            attendance
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: 'Check-in failed',
+            error: error.message
+        });
+    }
+});
+
+// College Check-Out
+app.put('/api/attendance/checkout', async (req, res) => {
+    try {
+        const { userId } = req.body;
+        const today = getTodayDate();
+
+        const attendance = await Attendance.findOne({
+            userId,
+            date: today
+        });
+
+        if (!attendance) {
+            return res.status(400).json({
+                message: 'Please check in first'
+            });
+        }
+
+        if (attendance.checkOut) {
+            return res.status(400).json({
+                message: 'Already checked out'
+            });
+        }
+
+        attendance.checkOut = new Date();
+        await attendance.save();
+
+        res.status(200).json({
+            message: 'College check-out successful!',
+            attendance
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: 'Check-out failed',
+            error: error.message
+        });
+    }
+});
+
+// Get Individual Attendance
+app.get('/api/attendance/:userId/:date', async (req, res) => {
+    try {
+        const attendance = await Attendance.findOne({
+            userId: req.params.userId,
+            date: req.params.date
+        });
+
+        res.status(200).json({
+            attendance: attendance || null
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: 'Unable to fetch attendance',
+            error: error.message
+        });
+    }
+});
+
+// HOD: Get All Teachers' Attendance
+app.get('/api/hod/attendance', async (req, res) => {
+    try {
+        const today = getTodayDate();
+
+        const teachers = await User.find({
+            role: 'teacher'
+        }).select('fullName email');
+
+        const attendanceRecords = await Attendance.find({
+            date: today
+        });
+
+        const result = teachers.map(teacher => {
+            const record = attendanceRecords.find(
+                item => item.userId.toString() === teacher._id.toString()
+            );
+
+            return {
+                teacherName: teacher.fullName,
+                email: teacher.email,
+                checkIn: record ? record.checkIn : null,
+                checkOut: record ? record.checkOut : null,
+                status: !record
+                    ? 'Not Checked In'
+                    : record.checkOut
+                        ? 'Checked Out'
+                        : 'Present'
+            };
+        });
+
+        res.status(200).json({
+            date: today,
+            attendance: result
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: 'Unable to fetch teachers attendance',
+            error: error.message
+        });
+    }
+});
+
+// Add Student Marks
+app.post('/api/marks', async (req, res) => {
+    try {
+        const {
+            studentName,
+            usn,
+            className,
+            subject,
+            examType,
+            marksObtained,
+            maxMarks,
+            enteredBy
+        } = req.body;
+
+        if (
+            !studentName || !usn || !className ||
+            !subject || !examType ||
+            marksObtained === undefined ||
+            maxMarks === undefined
+        ) {
+            return res.status(400).json({
+                message: 'Please fill all required fields'
+            });
+        }
+
+        if (
+            Number(marksObtained) < 0 ||
+            Number(maxMarks) <= 0 ||
+            Number(marksObtained) > Number(maxMarks)
+        ) {
+            return res.status(400).json({
+                message: 'Please enter valid marks'
+            });
+        }
+
+        const newMarks = new Marks({
+            studentName,
+            usn,
+            className,
+            subject,
+            examType,
+            marksObtained,
+            maxMarks,
+            enteredBy: enteredBy || undefined
+        });
+
+        await newMarks.save();
+
+        res.status(201).json({
+            message: 'Student marks saved successfully!',
+            marks: newMarks
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: 'Unable to save marks',
+            error: error.message
+        });
+    }
+});
+
+// Get Student Marks
+app.get('/api/marks', async (req, res) => {
+    try {
+        const { className, subject, examType } = req.query;
+
+        const filter = {};
+
+        if (className) filter.className = className;
+        if (subject) filter.subject = subject;
+        if (examType) filter.examType = examType;
+
+        const marks = await Marks.find(filter)
+            .sort({ studentName: 1 });
+
+        res.status(200).json({ marks });
+
+    } catch (error) {
+        res.status(500).json({
+            message: 'Unable to fetch marks',
+            error: error.message
+        });
+    }
+});
+
+// Get Teacher Timetable
+app.get('/api/timetable/:teacherId', async (req, res) => {
+    try {
+        const { teacherId } = req.params;
+
+        if (!mongoose.Types.ObjectId.isValid(teacherId)) {
+            return res.status(400).json({
+                message: 'Invalid teacher ID'
+            });
+        }
+
+        const timetable = await Timetable.find({ teacherId });
+
+        const days = [
+            'Monday', 'Tuesday', 'Wednesday',
+            'Thursday', 'Friday', 'Saturday', 'Sunday'
+        ];
+
+        timetable.sort((a, b) => {
+            const dayDifference =
+                days.indexOf(a.day) - days.indexOf(b.day);
+
+            if (dayDifference !== 0) {
+                return dayDifference;
+            }
+
+            return a.startTime.localeCompare(b.startTime);
+        });
+
+        res.status(200).json({ timetable });
+
+    } catch (error) {
+        res.status(500).json({
+            message: 'Unable to fetch timetable',
+            error: error.message
+        });
+    }
+});
+
+// Apply for Leave
+app.post('/api/leaves', async (req, res) => {
+    try {
+        const {
+            teacherId,
+            leaveType,
+            fromDate,
+            toDate,
+            reason
+        } = req.body;
+
+        if (!teacherId || !leaveType || !fromDate || !toDate || !reason) {
+            return res.status(400).json({
+                message: 'Please fill all leave details'
+            });
+        }
+
+        if (!mongoose.Types.ObjectId.isValid(teacherId)) {
+            return res.status(400).json({
+                message: 'Invalid teacher ID'
+            });
+        }
+
+        if (!['Casual', 'Sick', 'Personal'].includes(leaveType)) {
+            return res.status(400).json({
+                message: 'Invalid leave type'
+            });
+        }
+
+        if (
+            !/^\d{4}-\d{2}-\d{2}$/.test(fromDate) ||
+            !/^\d{4}-\d{2}-\d{2}$/.test(toDate) ||
+            !Number.isFinite(Date.parse(fromDate)) ||
+            !Number.isFinite(Date.parse(toDate)) ||
+            fromDate > toDate
+        ) {
+            return res.status(400).json({
+                message: 'Please enter valid leave dates'
+            });
+        }
+
+        const newLeave = new Leave({
+            teacherId,
+            leaveType,
+            fromDate,
+            toDate,
+            reason
+        });
+
+        await newLeave.save();
+
+        res.status(201).json({
+            message: 'Leave application submitted successfully!',
+            leave: newLeave
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: 'Unable to submit leave application',
+            error: error.message
+        });
+    }
+});
+
+// Get Teacher Leave Applications
+app.get('/api/leaves/:teacherId', async (req, res) => {
+    try {
+        const { teacherId } = req.params;
+
+        if (!mongoose.Types.ObjectId.isValid(teacherId)) {
+            return res.status(400).json({
+                message: 'Invalid teacher ID'
+            });
+        }
+
+        const leaves = await Leave.find({ teacherId })
+            .sort({ appliedAt: -1 });
+
+        res.status(200).json({ leaves });
+
+    } catch (error) {
+        res.status(500).json({
+            message: 'Unable to fetch leave applications',
+            error: error.message
+        });
+    }
+});
+
+// Submit Class Exchange Request
+app.post('/api/class-exchanges', async (req, res) => {
+    try {
+        const {
+            teacherId,
+            exchangeTeacherId,
+            date,
+            day,
+            startTime,
+            endTime,
+            subject,
+            className,
+            reason
+        } = req.body;
+
+        if (
+            !teacherId || !exchangeTeacherId || !date ||
+            !day || !startTime || !endTime ||
+            !subject || !className || !reason
+        ) {
+            return res.status(400).json({
+                message: 'Please fill all class exchange details'
+            });
+        }
+
+        if (
+            !mongoose.Types.ObjectId.isValid(teacherId) ||
+            !mongoose.Types.ObjectId.isValid(exchangeTeacherId)
+        ) {
+            return res.status(400).json({
+                message: 'Invalid teacher ID'
+            });
+        }
+
+        if (teacherId === exchangeTeacherId) {
+            return res.status(400).json({
+                message: 'You cannot exchange a class with yourself'
+            });
+        }
+
+        if (
+            !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+            !Number.isFinite(Date.parse(date)) ||
+            !/^([01]\d|2[0-3]):[0-5]\d$/.test(startTime) ||
+            !/^([01]\d|2[0-3]):[0-5]\d$/.test(endTime) ||
+            startTime >= endTime
+        ) {
+            return res.status(400).json({
+                message: 'Please enter valid date and class timings'
+            });
+        }
+
+        const requestingTeacher = await User.findOne({
+            _id: teacherId,
+            role: 'teacher'
+        });
+
+        const exchangeTeacher = await User.findOne({
+            _id: exchangeTeacherId,
+            role: 'teacher'
+        });
+
+        if (!requestingTeacher || !exchangeTeacher) {
+            return res.status(404).json({
+                message: 'One or both teachers could not be found'
+            });
+        }
+
+        const newRequest = new ClassExchange({
+            teacherId,
+            exchangeTeacherId,
+            date,
+            day,
+            startTime,
+            endTime,
+            subject,
+            className,
+            reason
+        });
+
+        await newRequest.save();
+
+        res.status(201).json({
+            message: 'Class exchange request submitted successfully!',
+            classExchange: newRequest
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: 'Unable to submit class exchange request',
+            error: error.message
+        });
+    }
+});
+
+// Get Sent and Received Class Exchange Requests
+app.get('/api/class-exchanges/:teacherId', async (req, res) => {
+    try {
+        const { teacherId } = req.params;
+
+        if (!mongoose.Types.ObjectId.isValid(teacherId)) {
+            return res.status(400).json({
+                message: 'Invalid teacher ID'
+            });
+        }
+
+        const classExchanges = await ClassExchange.find({
+            $or: [
+                { teacherId },
+                { exchangeTeacherId: teacherId }
+            ]
+        })
+            .populate('teacherId', 'fullName email')
+            .populate('exchangeTeacherId', 'fullName email')
+            .sort({ requestedAt: -1 });
+
+        res.status(200).json({ classExchanges });
+
+    } catch (error) {
+        res.status(500).json({
+            message: 'Unable to fetch class exchange requests',
+            error: error.message
+        });
+    }
+});
+
+// Accept or Reject Class Exchange Request
+app.put('/api/class-exchanges/:id/status', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { teacherId, status } = req.body;
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                message: 'Invalid class exchange request ID'
+            });
+        }
+
+        if (!mongoose.Types.ObjectId.isValid(teacherId)) {
+            return res.status(400).json({
+                message: 'Invalid teacher ID'
+            });
+        }
+
+        if (!['Accepted', 'Rejected'].includes(status)) {
+            return res.status(400).json({
+                message: 'Status must be Accepted or Rejected'
+            });
+        }
+
+        const classExchange = await ClassExchange.findById(id);
+
+        if (!classExchange) {
+            return res.status(404).json({
+                message: 'Class exchange request not found'
+            });
+        }
+
+        if (classExchange.exchangeTeacherId.toString() !== teacherId) {
+            return res.status(403).json({
+                message: 'You are not allowed to respond to this request'
+            });
+        }
+
+        if (classExchange.status !== 'Pending') {
+            return res.status(400).json({
+                message: 'This request has already been responded to'
+            });
+        }
+
+        classExchange.status = status;
+        await classExchange.save();
+
+        res.status(200).json({
+            message: `Class exchange request ${status.toLowerCase()} successfully!`,
+            classExchange
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: 'Unable to update class exchange request',
+            error: error.message
+        });
+    }
+});
+
+// GET salary details for a teacher
+app.get('/api/salary/:teacherId', async (req, res) => {
+    try {
+        const { teacherId } = req.params;
+
+        if (!mongoose.Types.ObjectId.isValid(teacherId)) {
+            return res.status(400).json({
+                message: 'Invalid teacher ID'
+            });
+        }
+
+        const salaries = await Salary.find({ teacherId })
+            .sort({ year: -1, createdAt: -1 });
+
+        res.status(200).json({ salaries });
+
+    } catch (error) {
+        res.status(500).json({
+            message: 'Unable to fetch salary details',
+            error: error.message
+        });
+    }
+});
+
+// Save Student Attendance
+app.post('/api/student-attendance', async (req, res) => {
+    try {
+        const {
+            teacherId,
+            className,
+            subject,
+            date,
+            students
+        } = req.body;
+
+        if (
+            !teacherId ||
+            !mongoose.Types.ObjectId.isValid(teacherId) ||
+            !className ||
+            !subject ||
+            !date ||
+            !Array.isArray(students) ||
+            students.length === 0
+        ) {
+            return res.status(400).json({
+                message: 'Please provide all attendance details'
+            });
+        }
+
+        const validStudents = students.every(student =>
+            student.studentName &&
+            student.rollNo &&
+            ['Present', 'Absent'].includes(student.status)
+        );
+
+        if (!validStudents) {
+            return res.status(400).json({
+                message: 'Invalid student attendance details'
+            });
+        }
+
+        const teacher = await User.findOne({
+            _id: teacherId,
+            role: 'teacher'
+        });
+
+        if (!teacher) {
+            return res.status(404).json({
+                message: 'Teacher not found'
+            });
+        }
+
+        const attendance = await StudentAttendance.findOneAndUpdate(
+            {
+                teacherId,
+                className,
+                subject,
+                date
+            },
+            {
+                $set: { students }
+            },
+            {
+                new: true,
+                upsert: true,
+                runValidators: true,
+                setDefaultsOnInsert: true
+            }
+        );
+
+        res.status(200).json({
+            message: 'Student attendance saved successfully',
+            attendance
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: 'Unable to save student attendance',
+            error: error.message
+        });
+    }
+});
+
+// Get Student Attendance
+app.get('/api/student-attendance', async (req, res) => {
+    try {
+        const { teacherId, className, subject, date } = req.query;
+
+        if (!teacherId || !mongoose.Types.ObjectId.isValid(teacherId)) {
+            return res.status(400).json({
+                message: 'Valid teacher ID is required'
+            });
+        }
+
+        const filter = { teacherId };
+
+        if (className) filter.className = className;
+        if (subject) filter.subject = subject;
+        if (date) filter.date = date;
+
+        const attendance = await StudentAttendance.find(filter)
+            .sort({ date: -1 });
+
+        res.status(200).json({ attendance });
+
+    } catch (error) {
+        res.status(500).json({
+            message: 'Unable to fetch student attendance',
+            error: error.message
+        });
+    }
+});
+
+// GET TEACHER PROFILE
+app.get('/api/teacher-profile/:teacherId', async (req, res) => {
+    try {
+        const { teacherId } = req.params;
+
+        if (!mongoose.Types.ObjectId.isValid(teacherId)) {
+            return res.status(400).json({
+                message: 'Invalid teacher ID'
+            });
+        }
+
+        const teacher = await User.findOne({
+            _id: teacherId,
+            role: 'teacher'
+        }).select('fullName email phone address qualification profilePhoto role');
+
+        if (!teacher) {
+            return res.status(404).json({
+                message: 'Teacher not found'
+            });
+        }
+
+        res.status(200).json({ teacher });
+
+    } catch (error) {
+        res.status(500).json({
+            message: 'Unable to fetch teacher profile',
+            error: error.message
+        });
+    }
+});
+
+// UPDATE TEACHER PROFILE
+app.put('/api/teacher-profile/:teacherId', async (req, res) => {
+    try {
+        const { teacherId } = req.params;
+
+        const {
+            fullName,
+            email,
+            phone,
+            address,
+            qualification,
+            profilePhoto
+        } = req.body;
+
+        if (!mongoose.Types.ObjectId.isValid(teacherId)) {
+            return res.status(400).json({
+                message: 'Invalid teacher ID'
+            });
+        }
+
+        if (!fullName || !email) {
+            return res.status(400).json({
+                message: 'Name and email are required'
+            });
+        }
+
+        if (
+            profilePhoto &&
+            !/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(profilePhoto)
+        ) {
+            return res.status(400).json({
+                message: 'Please upload a valid image'
+            });
+        }
+
+        if (profilePhoto && profilePhoto.length > 2800000) {
+            return res.status(400).json({
+                message: 'Profile photo is too large. Choose a smaller image.'
+            });
+        }
+
+        const existingEmail = await User.findOne({
+            email,
+            _id: { $ne: teacherId }
+        });
+
+        if (existingEmail) {
+            return res.status(400).json({
+                message: 'This email is already registered'
+            });
+        }
+
+        const teacher = await User.findOneAndUpdate(
+            {
+                _id: teacherId,
+                role: 'teacher'
+            },
+            {
+                $set: {
+                    fullName,
+                    email,
+                    phone: phone || '',
+                    address: address || '',
+                    qualification: qualification || '',
+                    profilePhoto: profilePhoto || ''
+                }
+            },
+            {
+                new: true,
+                runValidators: true
+            }
+        ).select('fullName email phone address qualification profilePhoto role');
+
+        if (!teacher) {
+            return res.status(404).json({
+                message: 'Teacher not found'
+            });
+        }
+
+        res.status(200).json({
+            message: 'Profile updated successfully!',
+            teacher
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: 'Unable to update teacher profile',
+            error: error.message
+        });
+    }
+});
+
+// GET TEACHER DASHBOARD OVERVIEW
+app.get('/api/teacher-dashboard/:teacherId', async (req, res) => {
+    try {
+        const { teacherId } = req.params;
+
+        if (!mongoose.Types.ObjectId.isValid(teacherId)) {
+            return res.status(400).json({
+                message: 'Invalid teacher ID'
+            });
+        }
+
+        const teacher = await User.findOne({
+            _id: teacherId,
+            role: 'teacher'
+        });
+
+        if (!teacher) {
+            return res.status(404).json({
+                message: 'Teacher not found'
+            });
+        }
+
+        const today = getTodayDate();
+
+        const todayDay = new Intl.DateTimeFormat('en-US', {
+            timeZone: 'Asia/Kolkata',
+            weekday: 'long'
+        }).format(new Date());
+
+        const todaySessions = await Timetable.countDocuments({
+            teacherId,
+            day: todayDay
+        });
+
+        const todayAttendance = await StudentAttendance.find({
+            teacherId,
+            date: today
+        });
+
+        let studentsPresentToday = 0;
+
+        todayAttendance.forEach(record => {
+            studentsPresentToday += record.students.filter(
+                student => student.status === 'Present'
+            ).length;
+        });
+
+        const pendingLeaves = await Leave.countDocuments({
+            teacherId,
+            status: 'Pending'
+        });
+
+        res.status(200).json({
+            todaySessions,
+            studentsPresentToday,
+            pendingLeaves
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            message: 'Unable to fetch teacher dashboard overview',
+            error: error.message
+        });
+    }
+});
+
+// Start Server
+const PORT = 5000;
+
+app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+});
