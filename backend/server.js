@@ -1353,6 +1353,632 @@ app.get('/api/teacher-dashboard/:teacherId', async (req, res) => {
     }
 });
 
+/* ==========================================
+   ADMIN APIs
+========================================== */
+
+// ADMIN: GET ALL USERS
+app.get('/api/admin/users', async (req, res) => {
+    try {
+        const users = await User.find()
+            .select('-password')
+            .sort({ createdAt: -1 });
+
+        res.status(200).json({ users });
+    } catch (error) {
+        res.status(500).json({
+            message: 'Unable to fetch users',
+            error: error.message
+        });
+    }
+});
+
+// ADMIN: ADD USER
+app.post('/api/admin/users', async (req, res) => {
+    try {
+        const {
+            fullName,
+            email,
+            password,
+            role,
+            phone,
+            address,
+            qualification
+        } = req.body;
+
+        if (!fullName || !email || !password || !role) {
+            return res.status(400).json({
+                message: 'Please fill all required fields'
+            });
+        }
+
+        if (!['teacher', 'hod', 'admin'].includes(role)) {
+            return res.status(400).json({
+                message: 'Invalid role'
+            });
+        }
+
+        if (password.length < 6) {
+            return res.status(400).json({
+                message: 'Password must contain at least 6 characters'
+            });
+        }
+
+        const existingUser = await User.findOne({
+            email: email.trim().toLowerCase()
+        });
+
+        if (existingUser) {
+            return res.status(400).json({
+                message: 'Email already registered'
+            });
+        }
+
+        const hashedPassword = await bcrypt.hash(password, 10);
+
+        const user = await User.create({
+            fullName,
+            email: email.trim().toLowerCase(),
+            password: hashedPassword,
+            role,
+            phone: phone || '',
+            address: address || '',
+            qualification: qualification || ''
+        });
+
+        res.status(201).json({
+            message: 'User added successfully',
+            user: {
+                id: user._id,
+                fullName: user.fullName,
+                email: user.email,
+                role: user.role,
+                phone: user.phone,
+                address: user.address,
+                qualification: user.qualification
+            }
+        });
+    } catch (error) {
+        res.status(500).json({
+            message: 'Unable to add user',
+            error: error.message
+        });
+    }
+});
+
+// ADMIN: UPDATE USER
+app.put('/api/admin/users/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        const {
+            fullName,
+            email,
+            password,
+            role,
+            phone,
+            address,
+            qualification
+        } = req.body;
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                message: 'Invalid user ID'
+            });
+        }
+
+        if (!fullName || !email || !role) {
+            return res.status(400).json({
+                message: 'Name, email and role are required'
+            });
+        }
+
+        if (!['teacher', 'hod', 'admin'].includes(role)) {
+            return res.status(400).json({
+                message: 'Invalid role'
+            });
+        }
+
+        if (password && password.length < 6) {
+            return res.status(400).json({
+                message: 'Password must contain at least 6 characters'
+            });
+        }
+
+        const existingEmail = await User.findOne({
+            email: email.trim().toLowerCase(),
+            _id: { $ne: id }
+        });
+
+        if (existingEmail) {
+            return res.status(400).json({
+                message: 'Email already registered'
+            });
+        }
+
+        const updateData = {
+            fullName,
+            email: email.trim().toLowerCase(),
+            role,
+            phone: phone || '',
+            address: address || '',
+            qualification: qualification || ''
+        };
+
+        if (password) {
+            updateData.password = await bcrypt.hash(password, 10);
+        }
+
+        const user = await User.findByIdAndUpdate(
+            id,
+            { $set: updateData },
+            { new: true, runValidators: true }
+        ).select('-password');
+
+        if (!user) {
+            return res.status(404).json({
+                message: 'User not found'
+            });
+        }
+
+        res.status(200).json({
+            message: 'User updated successfully',
+            user
+        });
+    } catch (error) {
+        res.status(500).json({
+            message: 'Unable to update user',
+            error: error.message
+        });
+    }
+});
+
+// ADMIN: DELETE USER
+app.delete('/api/admin/users/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                message: 'Invalid user ID'
+            });
+        }
+
+        const user = await User.findById(id);
+
+        if (!user) {
+            return res.status(404).json({
+                message: 'User not found'
+            });
+        }
+
+        const currentAdminId = req.query.currentAdminId;
+
+        if (currentAdminId && currentAdminId === id) {
+            return res.status(400).json({
+                message: 'You cannot delete your own account'
+            });
+        }
+
+        if (user.role === 'admin') {
+            const adminCount = await User.countDocuments({
+                role: 'admin'
+            });
+
+            if (adminCount <= 1) {
+                return res.status(400).json({
+                    message: 'The last Admin account cannot be deleted'
+                });
+            }
+        }
+
+        await User.findByIdAndDelete(id);
+
+        res.status(200).json({
+            message: 'User deleted successfully'
+        });
+    } catch (error) {
+        res.status(500).json({
+            message: 'Unable to delete user',
+            error: error.message
+        });
+    }
+});
+
+// ADMIN: GET ALL SALARIES
+app.get('/api/admin/salaries', async (req, res) => {
+    try {
+        const salaries = await Salary.find()
+            .populate('teacherId', 'fullName email')
+            .sort({ year: -1, createdAt: -1 });
+
+        res.status(200).json({ salaries });
+    } catch (error) {
+        res.status(500).json({
+            message: 'Unable to fetch salaries',
+            error: error.message
+        });
+    }
+});
+
+// ADMIN: ADD SALARY
+app.post('/api/admin/salaries', async (req, res) => {
+    try {
+        const {
+            teacherId,
+            month,
+            year,
+            basicSalary,
+            allowances,
+            attendanceDeduction,
+            otherDeductions,
+            sessionPayment,
+            paymentStatus
+        } = req.body;
+
+        if (
+            !teacherId || !month || !year ||
+            basicSalary === undefined
+        ) {
+            return res.status(400).json({
+                message: 'Please fill all required salary fields'
+            });
+        }
+
+        if (!mongoose.Types.ObjectId.isValid(teacherId)) {
+            return res.status(400).json({
+                message: 'Invalid teacher ID'
+            });
+        }
+
+        const teacher = await User.findOne({
+            _id: teacherId,
+            role: 'teacher'
+        });
+
+        if (!teacher) {
+            return res.status(404).json({
+                message: 'Teacher not found'
+            });
+        }
+
+        const values = {
+            basicSalary: Number(basicSalary),
+            allowances: Number(allowances || 0),
+            attendanceDeduction: Number(attendanceDeduction || 0),
+            otherDeductions: Number(otherDeductions || 0),
+            sessionPayment: Number(sessionPayment || 0)
+        };
+
+        if (
+            !Number.isInteger(Number(year)) ||
+            Object.values(values).some(value =>
+                !Number.isFinite(value) || value < 0
+            )
+        ) {
+            return res.status(400).json({
+                message: 'Please enter valid salary amounts and year'
+            });
+        }
+
+        const netSalary = Math.max(
+            0,
+            values.basicSalary +
+            values.allowances +
+            values.sessionPayment -
+            values.attendanceDeduction -
+            values.otherDeductions
+        );
+
+        const status = paymentStatus === 'Paid' ? 'Paid' : 'Pending';
+
+        const salary = await Salary.create({
+            teacherId,
+            month,
+            year: Number(year),
+            ...values,
+            netSalary,
+            paymentStatus: status,
+            paymentDate: status === 'Paid' ? new Date() : null
+        });
+
+        await salary.populate('teacherId', 'fullName email');
+
+        res.status(201).json({
+            message: 'Salary added successfully',
+            salary
+        });
+    } catch (error) {
+        res.status(500).json({
+            message: 'Unable to add salary',
+            error: error.message
+        });
+    }
+});
+
+// ADMIN: UPDATE SALARY
+app.put('/api/admin/salaries/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                message: 'Invalid salary ID'
+            });
+        }
+
+        const salary = await Salary.findById(id);
+
+        if (!salary) {
+            return res.status(404).json({
+                message: 'Salary record not found'
+            });
+        }
+
+        const fields = [
+            'basicSalary',
+            'allowances',
+            'attendanceDeduction',
+            'otherDeductions',
+            'sessionPayment'
+        ];
+
+        fields.forEach(field => {
+            if (req.body[field] !== undefined) {
+                salary[field] = Number(req.body[field]);
+            }
+        });
+
+        if (
+            fields.some(field =>
+                !Number.isFinite(salary[field]) || salary[field] < 0
+            )
+        ) {
+            return res.status(400).json({
+                message: 'Salary amounts cannot be negative'
+            });
+        }
+
+        if (req.body.month) salary.month = req.body.month;
+
+        if (req.body.year !== undefined) {
+            salary.year = Number(req.body.year);
+        }
+
+        salary.netSalary = Math.max(
+            0,
+            salary.basicSalary +
+            salary.allowances +
+            salary.sessionPayment -
+            salary.attendanceDeduction -
+            salary.otherDeductions
+        );
+
+        if (req.body.paymentStatus !== undefined) {
+            if (!['Pending', 'Paid'].includes(req.body.paymentStatus)) {
+                return res.status(400).json({
+                    message: 'Invalid payment status'
+                });
+            }
+
+            salary.paymentStatus = req.body.paymentStatus;
+            salary.paymentDate =
+                req.body.paymentStatus === 'Paid'
+                    ? (salary.paymentDate || new Date())
+                    : null;
+        }
+
+        await salary.save();
+        await salary.populate('teacherId', 'fullName email');
+
+        res.status(200).json({
+            message: 'Salary updated successfully',
+            salary
+        });
+    } catch (error) {
+        res.status(500).json({
+            message: 'Unable to update salary',
+            error: error.message
+        });
+    }
+});
+
+// ADMIN: DELETE SALARY
+app.delete('/api/admin/salaries/:id', async (req, res) => {
+    try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({
+                message: 'Invalid salary ID'
+            });
+        }
+
+        const salary = await Salary.findByIdAndDelete(req.params.id);
+
+        if (!salary) {
+            return res.status(404).json({
+                message: 'Salary record not found'
+            });
+        }
+
+        res.status(200).json({
+            message: 'Salary record deleted successfully'
+        });
+    } catch (error) {
+        res.status(500).json({
+            message: 'Unable to delete salary',
+            error: error.message
+        });
+    }
+});
+
+// ADMIN: DASHBOARD AND REPORT SUMMARY
+app.get('/api/admin/overview', async (req, res) => {
+    try {
+        const [
+            totalTeachers,
+            totalHODs,
+            totalAdmins,
+            totalUsers,
+            totalSessions,
+            totalLeaves,
+            pendingLeaves,
+            totalSalaries,
+            paidSalaries,
+            pendingSalaries
+        ] = await Promise.all([
+            User.countDocuments({ role: 'teacher' }),
+            User.countDocuments({ role: 'hod' }),
+            User.countDocuments({ role: 'admin' }),
+            User.countDocuments(),
+            Timetable.countDocuments(),
+            Leave.countDocuments(),
+            Leave.countDocuments({ status: 'Pending' }),
+            Salary.countDocuments(),
+            Salary.countDocuments({ paymentStatus: 'Paid' }),
+            Salary.countDocuments({ paymentStatus: 'Pending' })
+        ]);
+
+        const salaryTotals = await Salary.aggregate([
+            {
+                $group: {
+                    _id: null,
+                    totalNetSalary: { $sum: '$netSalary' }
+                }
+            }
+        ]);
+
+        const totalSalaryAmount =
+            salaryTotals.length > 0
+                ? salaryTotals[0].totalNetSalary
+                : 0;
+
+        res.status(200).json({
+            totalTeachers,
+            totalHODs,
+            totalAdmins,
+            totalUsers,
+            totalSessions,
+            totalLeaves,
+            pendingLeaves,
+            totalSalaries,
+            paidSalaries,
+            pendingSalaries,
+            totalSalaryAmount
+        });
+    } catch (error) {
+        res.status(500).json({
+            message: 'Unable to fetch Admin overview',
+            error: error.message
+        });
+    }
+});
+
+// ADMIN: GET PROFILE
+app.get('/api/admin/profile/:adminId', async (req, res) => {
+    try {
+        const { adminId } = req.params;
+
+        if (!mongoose.Types.ObjectId.isValid(adminId)) {
+            return res.status(400).json({
+                message: 'Invalid Admin ID'
+            });
+        }
+
+        const admin = await User.findOne({
+            _id: adminId,
+            role: 'admin'
+        }).select('fullName email phone address profilePhoto role');
+
+        if (!admin) {
+            return res.status(404).json({
+                message: 'Admin not found'
+            });
+        }
+
+        res.status(200).json({ admin });
+    } catch (error) {
+        res.status(500).json({
+            message: 'Unable to fetch Admin profile',
+            error: error.message
+        });
+    }
+});
+
+// ADMIN: UPDATE PROFILE
+app.put('/api/admin/profile/:adminId', async (req, res) => {
+    try {
+        const { adminId } = req.params;
+        const { fullName, email, phone, address, profilePhoto } = req.body;
+
+        if (!mongoose.Types.ObjectId.isValid(adminId)) {
+            return res.status(400).json({
+                message: 'Invalid Admin ID'
+            });
+        }
+
+        if (!fullName || !email) {
+            return res.status(400).json({
+                message: 'Name and email are required'
+            });
+        }
+
+        if (
+            profilePhoto &&
+            !/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(profilePhoto)
+        ) {
+            return res.status(400).json({
+                message: 'Please upload a valid image'
+            });
+        }
+
+        if (profilePhoto && profilePhoto.length > 2800000) {
+            return res.status(400).json({
+                message: 'Profile photo is too large'
+            });
+        }
+
+        const existingEmail = await User.findOne({
+            email: email.trim().toLowerCase(),
+            _id: { $ne: adminId }
+        });
+
+        if (existingEmail) {
+            return res.status(400).json({
+                message: 'Email already registered'
+            });
+        }
+
+        const admin = await User.findOneAndUpdate(
+            { _id: adminId, role: 'admin' },
+            {
+                $set: {
+                    fullName,
+                    email: email.trim().toLowerCase(),
+                    phone: phone || '',
+                    address: address || '',
+                    profilePhoto: profilePhoto || ''
+                }
+            },
+            { new: true, runValidators: true }
+        ).select('fullName email phone address profilePhoto role');
+
+        if (!admin) {
+            return res.status(404).json({
+                message: 'Admin not found'
+            });
+        }
+
+        res.status(200).json({
+            message: 'Profile updated successfully',
+            admin
+        });
+    } catch (error) {
+        res.status(500).json({
+            message: 'Unable to update Admin profile',
+            error: error.message
+        });
+    }
+});
+
 // Start Server
 const PORT = 5000;
 

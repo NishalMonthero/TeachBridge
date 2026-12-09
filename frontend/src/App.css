@@ -1803,3 +1803,130 @@ button {
         flex-direction: column;
     }
 }
+
+/* ==========================================
+   ADMIN DASHBOARD
+========================================== */
+
+.admin-layout .admin-page-banner {
+    background: linear-gradient(115deg, #315fc6, #7654d0);
+}
+
+.admin-layout .admin-summary-panel {
+    margin-top: 30px;
+}
+
+.admin-layout .admin-summary-panel h2 {
+    color: #263653;
+    margin-bottom: 20px;
+}
+
+.admin-layout .admin-list-panel {
+    margin-top: 28px;
+}
+
+.admin-layout .admin-full-field {
+    grid-column: 1 / -1;
+}
+
+.admin-layout .admin-net-preview {
+    margin-top: 22px;
+    padding: 20px;
+    background: #eef3ff;
+    border: 1px solid #dce6ff;
+    border-radius: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+}
+
+.admin-layout .admin-net-preview span {
+    color: #52617f;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.admin-layout .admin-net-preview strong {
+    color: #315fc6;
+    font-size: 23px;
+}
+
+.admin-layout .admin-report-total {
+    margin-top: 25px;
+    background: #ffffff;
+}
+
+.admin-layout .admin-report-total h3 {
+    color: #65728a;
+    font-size: 14px;
+}
+
+.admin-layout .admin-report-total h2 {
+    color: #315fc6;
+    font-size: 28px;
+    margin: 12px 0;
+}
+
+.admin-layout .admin-report-total p {
+    color: #8793aa;
+    font-size: 13px;
+}
+
+.admin-layout .admin-profile-avatar {
+    overflow: hidden;
+}
+
+.admin-layout .admin-profile-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.admin-layout .admin-photo-field {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 25px 0;
+}
+
+.admin-layout .admin-photo-field label {
+    color: #42516e;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.admin-layout .admin-photo-field input {
+    max-width: 350px;
+    padding: 10px;
+    border: 1px solid #dce3ef;
+    border-radius: 9px;
+    background: #fbfcff;
+}
+
+.admin-layout .admin-profile-form {
+    margin-top: 20px;
+}
+
+.admin-layout .hod-management-card {
+    font-family: inherit;
+}
+
+.admin-layout .menu-item {
+    cursor: pointer;
+}
+
+.admin-layout .hod-table td {
+    vertical-align: middle;
+}
+
+@media (max-width: 700px) {
+    .admin-layout .admin-net-preview {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .admin-layout .admin-full-field {
+        grid-column: auto;
+    }
+}
